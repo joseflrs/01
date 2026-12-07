@@ -49,6 +49,7 @@ jobs:
                 cp -rf 04-openvpn.patch feeds/packages/
                 cp -rf 05-cpu.patch feeds/packages/
                 cp -rf 06-lxc.patch feeds/packages/
+                cp -rf 31426.patch feeds/packages/
                 cd feeds/luci
                 rm -rf applications/luci-app-dockerman
                 git apply 01-diskman.patch
@@ -60,6 +61,7 @@ jobs:
                 git apply 04-openvpn.patch
                 git apply 05-cpu.patch
                 git apply 06-lxc.patch
+                git apply 31426.patch
                 cd -
                 sed -i "71s/'0'/'1'/" feeds/luci/applications/luci-app-statistics/root/etc/config/luci_statistics
                 sed -i "84s/'0'/'1'/" feeds/luci/applications/luci-app-statistics/root/etc/config/luci_statistics
@@ -72,9 +74,6 @@ jobs:
                 echo "# CONFIG_ARM64_BRBE is not set" >> target/linux/generic/config-6.18
                 echo "# CONFIG_CRASH_DM_CRYPT is not set" >> target/linux/generic/config-6.18
                 sed -i '38s/$/ +liburing/' feeds/packages/utils/lvm2/Makefile ; sed -i '111d' feeds/packages/utils/lvm2/Makefile
-                sed -i '58s/$/ -std=gnu17/' feeds/packages/net/vsftpd/Makefile
-                sed -i '65s/$/ -std=gnu17/' feeds/packages/net/vsftpd/Makefile
-                rm -f feeds/packages/libs/libpfring/patches/002-Fix-compilation-on-6.18.57.patch
                 rm -f target/linux/generic/hack-6.18/930-Revert-Revert-Revert-driver-core-Set-fw_devlink-on-b.patch
                 ./scripts/feeds update -a
                 ./scripts/feeds install -a -f
