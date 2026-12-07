@@ -41,6 +41,7 @@ jobs:
                 cp -rf 04-openvpn.patch feeds/packages/
                 cp -rf 05-cpu.patch feeds/packages/
                 cp -rf 06-lxc.patch feeds/packages/
+                cp -rf 31426.patch feeds/packages/
                 cd feeds/luci
                 rm -rf applications/luci-app-dockerman
                 git apply 01-diskman.patch
@@ -52,6 +53,7 @@ jobs:
                 git apply 04-openvpn.patch
                 git apply 05-cpu.patch
                 git apply 06-lxc.patch
+                git apply 31426.patch
                 cd -
                 sed -i "13s/'1'/'0'/" feeds/packages/utils/dockerd/files/etc/config/dockerd
                 sed -i 's/default n/default y/g' feeds/packages/utils/dockerd/Config.in
