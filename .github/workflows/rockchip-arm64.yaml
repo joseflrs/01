@@ -37,6 +37,9 @@ jobs:
                 cp -rf .github/patches/*.patch openwrt/
                 cp -rf .github/workflows/rk-config openwrt/
                 cd openwrt
+                wget https://github.com/joseflrs/01/releases/download/dl/dl.tar.xz
+                tar -xf dl.tar.xz
+                rm -rf dl.tar.xz
                 patch -p 1 -i 000.patch
                 # patch -p 1 -i kernel.patch
                 # patch -p 1 -i mac80211.patch
