@@ -36,6 +36,7 @@ jobs:
                 git clone https://github.com/openwrt/openwrt.git
                 cp -rf .github/patches/*.patch openwrt/
                 cp -rf .github/workflows/rk-config openwrt/
+                cp -rf .github/workflows/r31 openwrt/
                 cd openwrt
                 patch -p 1 -i 000.patch
                 # patch -p 1 -i kernel.patch
