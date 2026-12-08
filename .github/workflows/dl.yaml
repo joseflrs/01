@@ -93,6 +93,6 @@ jobs:
                 name: DL ${{ env.DATE }}
                 tag: dl
                 replacesArtifacts: true
-                draft: true
+                prerelease: true
                 token: "${{ secrets.GITHUB_TOKEN }}"
                 artifacts: openwrt/dl.tar.xz
