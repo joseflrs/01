@@ -773,13 +773,13 @@ index c37edf211c..2140ae977c 100644
 +define Download/cyfmac43455-sdio.bin
 +  FILE:=cyfmac43455-sdio.bin
 +  URL:=$(AP_6255_URL)
-+  HASH:=eaff8d2b6d2501bb5c477ba343900c7487af915898eac13bc91b33b1285dadce
++  HASH:=d33ca8b4d57b83ed202d046a7a8cba4fbeac745c0a193a6cd33eff649355b57b
 +endef
 +
 +define Download/cyfmac43455-sdio.clm_blob
 +  FILE:=cyfmac43455-sdio.clm_blob
 +  URL:=$(AP_6255_URL)
-+  HASH:=8fbe9fc2952e2fbab062a142c1ea3e261cd74604761e12f304781b911df4a328
++  HASH:=339e277ec0f542f8336c3be76296a76701498083cc251962de9b6981d380186f
 +endef
 +
 +##$(eval $(call Download,cyfmac43455-sdio-minimal.bin))
