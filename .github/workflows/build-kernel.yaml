@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04-arm
     steps:
       - name: Maximize runner disk space
         run: |
@@ -34,7 +34,7 @@ jobs:
           if [ -n "${{ github.event.inputs.kernel_version }}" ]; then
             VER="${{ github.event.inputs.kernel_version }}"
             MAJOR=$(echo $VER | cut -d. -f1)
-            wget https://kernel.org{MAJOR}.x/linux-${VER}.tar.xz
+            wget https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${VER}.tar.xz
             tar -xf linux-${VER}.tar.xz
             mv linux-${VER}/* .
           fi
