@@ -13,7 +13,8 @@ jobs:
               run: |
                 sudo apt update
                 sudo apt install -y subversion build-essential gettext python3-pyelftools python3-distutils-extra
-
+            - name: Checkout
+              uses: actions/checkout@main
             - name: Build
               run: |
                 git clone https://github.com/openwrt/openwrt.git
