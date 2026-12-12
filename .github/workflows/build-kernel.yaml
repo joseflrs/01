@@ -54,9 +54,13 @@ jobs:
       - name: Build .deb packages
         run: |
           make -j$(nproc) bindeb-pkg LOCALVERSION=-custom
-
+          mkdir -p artifacts
+          mv ../*.deb artifacts/
+          mv ../*.,config artifacts/ || true
       - name: Upload .deb artifacts
         uses: actions/upload-artifact@main
         with:
           name: ubuntu-kernel-debs
-          path: ../*.deb
+          path: |
+            artifacts/*.deb
+            artifacts/*.config | true
