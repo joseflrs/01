@@ -61,7 +61,6 @@ jobs:
                 git apply 04-openvpn.patch
                 git apply 05-cpu.patch
                 git apply 06-lxc.patch
-                git apply 31426.patch
                 cd -
                 sed -i "71s/'0'/'1'/" feeds/luci/applications/luci-app-statistics/root/etc/config/luci_statistics
                 sed -i "84s/'0'/'1'/" feeds/luci/applications/luci-app-statistics/root/etc/config/luci_statistics
