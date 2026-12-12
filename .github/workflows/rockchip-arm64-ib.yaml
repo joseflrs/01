@@ -50,7 +50,6 @@ jobs:
                 cp -rf 04-openvpn.patch feeds/packages/
                 cp -rf 05-cpu.patch feeds/packages/
                 cp -rf 06-lxc.patch feeds/packages/
-                cp -rf 31426.patch feeds/packages/
                 cd feeds/luci
                 rm -rf applications/luci-app-dockerman
                 git apply 01-diskman.patch
