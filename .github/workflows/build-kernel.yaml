@@ -50,7 +50,7 @@ jobs:
           scripts/config --disable SYSTEM_REVOCATION_KEYS
           scripts/config --disable DEBUG_INFO
           scripts/config --disable DEBUG_INFO_BTF
-
+          make olddefconfig
       - name: Build .deb packages
         run: |
           make -j$(nproc) bindeb-pkg LOCALVERSION=-custom
