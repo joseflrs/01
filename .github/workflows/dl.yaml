@@ -38,6 +38,8 @@ jobs:
                 cp -rf .github/workflows/rk-config openwrt/
                 cp -rf .github/workflows/r31 openwrt/
                 cd openwrt
+                wget -qO- https://github.com/joseflrs/01/releases/download/dl/dl.tar.xz | tar -xJ
+                wget -qO- https://github.com/mj22226/openwrt-arm64/releases/download/rockchip-22.1.3/llvm-bpf-22.1.3.Linux-aarch64.tar.zst | tar --zstd -xf -
                 patch -p 1 -i 000.patch
                 # patch -p 1 -i kernel.patch
                 # patch -p 1 -i mac80211.patch
@@ -67,8 +69,6 @@ jobs:
                 sed -i "13s/'1'/'0'/" feeds/packages/utils/dockerd/files/etc/config/dockerd
                 ./scripts/feeds update -a
                 ./scripts/feeds install -a -f
-                wget https://github.com/mj22226/openwrt-arm64/releases/download/rockchip-22.1.3/llvm-bpf-22.1.3.Linux-aarch64.tar.zst
-                tar -xvf llvm-bpf-22.1.3.Linux-aarch64.tar.zst
                 mv rk-config .config
                 echo 'CONFIG_GOLANG_EXTERNAL_BOOTSTRAP_ROOT="/opt/hostedtoolcache/go/1.27.4/arm64/bin"' >> .config
                 make defconfig
