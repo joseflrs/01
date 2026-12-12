@@ -9,27 +9,10 @@ jobs:
         name: Download DL
         runs-on: ubuntu-26.04-arm
         steps:
-            - name: Maximize build space
-              uses: easimon/maximize-build-space@master
-              with:
-                   root-reserve-mb: 512
-                   swap-size-mb: 1024
-                   remove-dotnet: 'true'
-                   overprovision-lvm: 'true'
-                   remove-android: 'true'
-                   remove-haskell: 'true'
-                   remove-codeql: 'true'
-                   remove-docker-images: 'true'
             - name: Setup Ubuntu
               run: |
                 sudo apt update
                 sudo apt install -y subversion build-essential gettext python3-pyelftools python3-distutils-extra
-            - name: Setup Go
-              uses: actions/setup-go@main
-              with:
-                go-version: '1.27.4'
-            - name: Checkout
-              uses: actions/checkout@main
 
             - name: Build
               run: |
