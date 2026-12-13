@@ -32,6 +32,18 @@ jobs:
             target: qualcommax
             subtarget: ipq807x
             remove_bin: false
+          - id: rockchip
+            label: rockchip
+            title: ROCKCHIP
+            target: rockchip
+            subtarget: armv8
+            remove_bin: false
+          - id: x64
+            label: x64
+            title: X64
+            target: x86
+            subtarget: "64"
+            remove_bin: false
 
     steps:
       - name: checkout
