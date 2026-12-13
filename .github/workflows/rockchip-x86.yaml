@@ -36,6 +36,8 @@ jobs:
                 cp -rf .github/patches/*.patch openwrt/
                 cp -rf .github/workflows/rk-config openwrt/
                 cd openwrt
+                LLVM_VERSION=$(awk -F':=' '/^PKG_VERSION:=/ {print $2}' tools/llvm-bpf/Makefile | tr -d ' ')
+                wget -qO- "https://downloads.openwrt.org/snapshots/targets/rockchip/armv8/llvm-bpf-${LLVM_VERSION}.Linux-x86_64.tar.zst" | tar --zstd -xf -
                 patch -p 1 -i 000.patch
                 # patch -p 1 -i kernel.patch
                 # patch -p 1 -i mac80211.patch
@@ -74,8 +76,6 @@ jobs:
                 rm -f target/linux/generic/hack-6.18/930-Revert-Revert-Revert-driver-core-Set-fw_devlink-on-b.patch
                 ./scripts/feeds update -a
                 ./scripts/feeds install -a -f
-                wget https://downloads.openwrt.org/snapshots/targets/rockchip/armv8/llvm-bpf-22.1.3.Linux-x86_64.tar.zst
-                tar -xvf llvm-bpf-22.1.3.Linux-x86_64.tar.zst
                 mv rk-config .config
                 echo 'CONFIG_GOLANG_EXTERNAL_BOOTSTRAP_ROOT="/opt/hostedtoolcache/go/1.27.4/arm64/bin"' >> .config
                 make defconfig
