@@ -1,0 +1,131 @@
+name: AI Download DL
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPENWRT_DIR: openwrt
+
+jobs:
+  build:
+    name: Download DL
+    runs-on: ubuntu-26.04-arm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@main
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            gettext \
+            python3-distutils-extra \
+            python3-pyelftools \
+            subversion \
+            xz-utils \
+            zstd
+
+      - name: Clone OpenWrt & restore previous DL archive
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/openwrt/openwrt.git "$OPENWRT_DIR"
+          cd "$OPENWRT_DIR"
+
+          # Restore existing dl.tar.xz if available (ignore 404 on first run)
+          if wget -qO- "https://github.com/joseflrs/01/releases/download/dl/dl.tar.xz" | tar -xJ; then
+            echo "Restored existing dl/ cache."
+          else
+            echo "No existing dl.tar.xz found; starting fresh."
+            mkdir -p dl
+          fi
+
+      - name: Download prebuilt LLVM BPF toolchain
+        working-directory: ${{ env.OPENWRT_DIR }}
+        run: |
+          set -euo pipefail
+          wget -qO- "https://github.com/mj22226/openwrt-arm64/releases/download/rockchip-23.1.7/llvm-bpf-23.1.7.Linux-aarch64.tar.zst" \
+            | tar --zstd -xf -
+
+      - name: Update & install feeds
+        working-directory: ${{ env.OPENWRT_DIR }}
+        run: |
+          set -euo pipefail
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Apply patches & feed modifications
+        working-directory: ${{ env.OPENWRT_DIR }}
+        run: |
+          set -euo pipefail
+
+          cp -f ../.github/patches/*.patch .
+          cp -f ../.github/workflows/rk-config ../.github/workflows/r31 .
+
+          # Core tree patches
+          patch -p1 -i 000.patch
+
+          # LuCI feed patches
+          rm -rf feeds/luci/applications/luci-app-dockerman
+          for p in 01-diskman.patch 02-openvpn.patch 03-dockerman.patch; do
+            git -C feeds/luci apply "../../$p"
+          done
+
+          # Packages feed patches
+          rm -rf feeds/packages/net/openvpn
+          for p in 04-openvpn.patch 05-cpu.patch 06-lxc.patch; do
+            git -C feeds/packages apply "../../$p"
+          done
+
+          # Inline package tweaks & re-index feeds
+          sed -i "13s/'1'/'0'/" feeds/packages/utils/dockerd/files/etc/config/dockerd
+          ./scripts/feeds install -a -f
+          git apply 07-key.patch
+
+      - name: Download sources for all target configs
+        working-directory: ${{ env.OPENWRT_DIR }}
+        run: |
+          set -euo pipefail
+
+          for cfg in rk-config r31; do
+            echo "::group::Downloading sources for ${cfg}"
+            rm -f .config
+            rm -rf tmp
+            cp -f "$cfg" .config
+            echo 'CONFIG_GOLANG_EXTERNAL_BOOTSTRAP_ROOT="/opt/hostedtoolcache/go/1.27.4/arm64/bin"' >> .config
+            make defconfig
+            make download -j32
+            echo "::endgroup::"
+          done
+
+      - name: Pack dl.tar.xz & set release metadata
+        working-directory: ${{ env.OPENWRT_DIR }}
+        run: |
+          set -euo pipefail
+          tar -c dl | xz -T0 > dl.tar.xz
+          echo "DATE=$(date +'%Y.%m.%d')" >> "$GITHUB_ENV"
+          echo "HASH=$(git log -1 --format='%H')" >> "$GITHUB_ENV"
+
+      - name: Delete previous release & tag
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete dl-ai --cleanup-tag -y || true
+
+      - name: Create GitHub release
+        uses: ncipollo/release-action@main
+        with:
+          allowUpdates: true
+          name: DL AI ${{ env.DATE }}
+          tag: dl-ai
+          replacesArtifacts: true
+          prerelease: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+          artifacts: ${{ env.OPENWRT_DIR }}/dl.tar.xz
