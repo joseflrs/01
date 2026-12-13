@@ -1,0 +1,104 @@
+name: Build OpenWrt llvm toolchain for aarch64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }} OpenWrt llvm toolchain for aarch64
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: bcm2712
+            label: bcm2712
+            title: BCM2712
+            target: bcm27xx
+            subtarget: bcm2712
+            remove_bin: false
+          - id: filogic
+            label: Filogic
+            title: FILOGIC
+            target: mediatek
+            subtarget: filogic
+            remove_bin: true
+          - id: ipq807x
+            label: ipq807x
+            title: IPQ807X
+            target: qualcommax
+            subtarget: ipq807x
+            remove_bin: false
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@main
+
+      - name: Build
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/openwrt/openwrt.git
+          cd openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+          cat > .config <<EOF
+          CONFIG_TARGET_${{ matrix.target }}=y
+          CONFIG_TARGET_${{ matrix.target }}_${{ matrix.subtarget }}=y
+          CONFIG_TARGET_MULTI_PROFILE=y
+          CONFIG_DEVEL=y
+          CONFIG_BPF_TOOLCHAIN_BUILD_LLVM=y
+          # CONFIG_BPF_TOOLCHAIN_PREBUILT is not set
+          CONFIG_BUILD_LOG=y
+          CONFIG_SDK_LLVM_BPF=y
+          # CONFIG_TARGET_ROOTFS_INITRAMFS is not set
+          # CONFIG_TARGET_ROOTFS_SQUASHFS is not set
+          CONFIG_USE_LLVM_BUILD=y
+          CONFIG_MAKE_TOOLCHAIN=y
+          CONFIG_PACKAGE_opkg=y
+          CONFIG_PACKAGE_base-files=y
+          EOF
+
+          make defconfig
+          make download -j32
+          make toolchain/install -j"$(nproc)" || true
+          make target/llvm-bpf/install -j"$(nproc)" || true
+          make target/toolchain/install -j"$(nproc)" || true
+
+          out_dir="bin/targets/${{ matrix.target }}/${{ matrix.subtarget }}"
+          mkdir -p "$out_dir"
+          tar -czvf "${out_dir}/logs.tar.gz" logs
+          rm -rf "${out_dir}/packages"
+          if [ "${{ matrix.remove_bin }}" = "true" ]; then
+            rm -f "${out_dir}"/*.bin
+          fi
+
+          pkg_version="$(sed -n 's/^PKG_VERSION:=//p' tools/llvm-bpf/Makefile | head -n1 | tr -d '[:space:]')"
+          {
+            echo "D=$(date +'%Y.%m.%d')"
+            echo "PKG_VERSION=${pkg_version}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Delete tag
+        uses: ClementTsang/delete-tag-and-release@v0.4.0
+        with:
+          delete_release: true
+          tag_name: ${{ matrix.id }}-${{ steps.build.outputs.PKG_VERSION }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create release
+        uses: ncipollo/release-action@main
+        with:
+          allowUpdates: true
+          name: ${{ matrix.title }} LLVM TOOLCHAIN v${{ steps.build.outputs.PKG_VERSION }} aarch64 ${{ steps.build.outputs.D }}
+          tag: ${{ matrix.id }}-${{ steps.build.outputs.PKG_VERSION }}
+          replacesArtifacts: true
+          makeLatest: true
+          token: "${{ secrets.GITHUB_TOKEN }}"
+          artifacts: openwrt/bin/targets/${{ matrix.target }}/${{ matrix.subtarget }}/*
