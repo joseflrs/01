@@ -47,7 +47,6 @@ jobs:
                 git apply 04-openvpn.patch
                 git apply 05-cpu.patch
                 git apply 06-lxc.patch
-                git apply 31426.patch
                 cd -
                 sed -i "13s/'1'/'0'/" feeds/packages/utils/dockerd/files/etc/config/dockerd
                 ./scripts/feeds update -a
