@@ -109,8 +109,8 @@ jobs:
       - name: Pack dl.tar.xz & set release metadata
         working-directory: ${{ env.OPENWRT_DIR }}
         run: |
-          set -euo pipefail
-          tar -c dl | xz -T0 > dl.tar.xz
+          # set -euo pipefail
+          # tar -c dl | xz -T0 > dl.tar.xz
           echo "DATE=$(date +'%Y.%m.%d')" >> "$GITHUB_ENV"
           echo "HASH=$(git log -1 --format='%H')" >> "$GITHUB_ENV"
 
@@ -128,4 +128,4 @@ jobs:
           replacesArtifacts: true
           prerelease: true
           token: ${{ secrets.GITHUB_TOKEN }}
-          artifacts: ${{ env.OPENWRT_DIR }}/dl.tar.xz
+          artifacts: ${{ env.OPENWRT_DIR }}/dl/*
