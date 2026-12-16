@@ -63,7 +63,7 @@ jobs:
 
       - name: Overlay your repo files onto OpenWrt buildroot
         run: |
-          cp -rf .github/workflows/update_kernel.sh openwrt/
+          cp -rf repo/.github/workflows/update_kernel.sh openwrt/
           chmod +x openwrt/update_kernel.sh
           [ -d repo/target ] && cp -r repo/target/* openwrt/target/
           [ -d repo/include ] && cp -r repo/include/* openwrt/include/
