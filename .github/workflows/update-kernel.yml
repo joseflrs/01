@@ -39,7 +39,7 @@ jobs:
       - name: Checkout your repository
         uses: actions/checkout@v4
         with:
-          path: 01
+          path: '01'
 
       - name: Free up disk space
         run: |
@@ -114,7 +114,7 @@ jobs:
 
       - name: Detect updated kernel version & commit changes
         id: git-commit
-        working-directory: 01
+        working-directory: '01'
         env:
           KERNEL_VER: ${{ inputs.kernel || '6.18' }}
         run: |
