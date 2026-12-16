@@ -12,9 +12,14 @@ on:
         default: '6.18'
         type: string
       patchver:
-        description: 'Specific patch version (leave blank to auto-fetch latest from kernel.org)'
+        description: 'Specific patch version (leave blank to auto-fetch latest)'
         required: false
         default: ''
+        type: string
+      openwrt_branch:
+        description: 'OpenWrt repository branch/tag to use as buildroot'
+        required: false
+        default: 'main'
         type: string
       build:
         description: 'Run test build (-b)? Warning: very slow on GitHub runners'
@@ -31,8 +36,10 @@ jobs:
     timeout-minutes: 180
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@main
+      - name: Checkout your repository
+        uses: actions/checkout@v4
+        with:
+          path: repo
 
       - name: Free up disk space
         run: |
@@ -47,29 +54,43 @@ jobs:
             gettext git libncurses-dev libssl-dev python3-setuptools rsync \
             swig unzip zlib1g-dev file wget curl quilt
 
-      - name: Cache OpenWrt staging_dir (host tools)
+      - name: Checkout OpenWrt buildroot
+        uses: actions/checkout@v4
+        with:
+          repository: openwrt/openwrt
+          ref: ${{ inputs.openwrt_branch || 'main' }}
+          path: openwrt
+
+      - name: Overlay your repo files onto OpenWrt buildroot
+        run: |
+          cp repo/update_kernel.sh openwrt/
+          chmod +x openwrt/update_kernel.sh
+          [ -d repo/target ] && cp -r repo/target/* openwrt/target/
+          [ -d repo/include ] && cp -r repo/include/* openwrt/include/
+
+      - name: Cache OpenWrt host tools
         uses: actions/cache@v4
         with:
           path: |
-            staging_dir/host
-            staging_dir/hostpkg
-          key: openwrt-host-tools-${{ hashFiles('tools/**', 'include/kernel-*.mk', 'target/linux/generic/kernel-*') }}
+            openwrt/staging_dir/host
+            openwrt/staging_dir/hostpkg
+          key: openwrt-host-tools-${{ inputs.openwrt_branch || 'main' }}-${{ hashFiles('openwrt/tools/**') }}
           restore-keys: |
-            openwrt-host-tools-
+            openwrt-host-tools-${{ inputs.openwrt_branch || 'main' }}-
 
       - name: Build required host tools (mkhash, sed, quilt)
+        working-directory: openwrt
         run: |
           make defconfig
           make tools/install -j$(nproc)
 
       - name: Run update_kernel.sh
+        working-directory: openwrt
         env:
           KERNEL_VER: ${{ inputs.kernel || '6.18' }}
           PATCH_VER: ${{ inputs.patchver || '' }}
           DO_BUILD: ${{ inputs.build || false }}
         run: |
-          chmod +x ./update_kernel.sh
-
           ARGS=("-u")
           if [ "$DO_BUILD" = "true" ]; then
             ARGS+=("-b" "-j$(nproc)")
@@ -80,26 +101,29 @@ jobs:
             ARGS+=("$PATCH_VER")
           fi
 
-          # Adjust path if update_kernel.sh is inside scripts/
           ./update_kernel.sh "${ARGS[@]}"
 
-      - name: Clean temporary build artifacts
+      - name: Sync updated files back to your repository
         run: |
-          rm -rf tmp/ .config .config.old
+          cd repo
+          find . -maxdepth 5 -not -path '*/.*' -type f | while read -r file; do
+            if [ -f "../openwrt/$file" ]; then
+              cp "../openwrt/$file" "$file"
+            fi
+          done
 
       - name: Detect updated kernel version & commit changes
         id: git-commit
+        working-directory: repo
         env:
           KERNEL_VER: ${{ inputs.kernel || '6.18' }}
         run: |
-          # Check if any files were actually modified
           if [ -z "$(git status --porcelain)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No kernel updates found."
             exit 0
           fi
 
-          # Extract the exact new version from the updated Makefile
           SUBVER=$(grep -E "LINUX_VERSION-${KERNEL_VER}\s*=" include/kernel-version.mk target/linux/generic/kernel-${KERNEL_VER} 2>/dev/null | head -n1 | awk -F'=' '{print $2}' | tr -d ' ')
           FULL_VER="${KERNEL_VER}${SUBVER}"
 
@@ -120,10 +144,4 @@ jobs:
           name: "Linux Kernel ${{ steps.git-commit.outputs.version }}"
           body: |
             Automated OpenWrt kernel refresh to **Linux ${{ steps.git-commit.outputs.version }}**.
-
-            - Refreshed target patches and configs
-            - Updated kernel version and SHA256 checksum
           generate_release_notes: true
-          # Optional: attach files/tarballs to the release if needed
-          # files: |
-          #   dl/linux-${{ steps.git-commit.outputs.version }}.tar.xz
