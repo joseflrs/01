@@ -39,7 +39,7 @@ jobs:
       - name: Checkout your repository
         uses: actions/checkout@v4
         with:
-          path: repo
+          path: 01
 
       - name: Free up disk space
         run: |
@@ -63,10 +63,10 @@ jobs:
 
       - name: Overlay your repo files onto OpenWrt buildroot
         run: |
-          cp -rf repo/.github/workflows/update_kernel.sh openwrt/
+          cp -rf 01/.github/workflows/update_kernel.sh openwrt/
           chmod +x openwrt/update_kernel.sh
-          [ -d repo/target ] && cp -r repo/target/* openwrt/target/
-          [ -d repo/include ] && cp -r repo/include/* openwrt/include/
+          [ -d 01/target ] && cp -r 01/target/* openwrt/target/
+          [ -d 01/include ] && cp -r 01/include/* openwrt/include/
 
       - name: Cache OpenWrt host tools
         uses: actions/cache@v4
@@ -105,7 +105,7 @@ jobs:
 
       - name: Sync updated files back to your repository
         run: |
-          cd repo
+          cd 01
           find . -maxdepth 5 -not -path '*/.*' -type f | while read -r file; do
             if [ -f "../openwrt/$file" ]; then
               cp "../openwrt/$file" "$file"
@@ -114,7 +114,7 @@ jobs:
 
       - name: Detect updated kernel version & commit changes
         id: git-commit
-        working-directory: repo
+        working-directory: 01
         env:
           KERNEL_VER: ${{ inputs.kernel || '6.18' }}
         run: |
