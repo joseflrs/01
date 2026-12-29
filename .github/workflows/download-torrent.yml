@@ -1,0 +1,41 @@
+name: Torrent Download
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Enter Magnet link or direct URL'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  torrent-download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install aria2
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aria2
+
+      - name: Download Content
+        env:
+          TARGET_URL: ${{ inputs.url }}
+        run: |
+          mkdir -p workspace_downloads
+          # --seed-time=0 closes aria2 immediately after reaching 100%
+          aria2c --seed-time=0 -d workspace_downloads "$TARGET_URL"
+          echo "DATE=$(date +'%Y.%m.%d')" >> "$GITHUB_ENV"
+
+      - name: Create Release
+        uses: ncipollo/release-action@main
+        with:
+          allowUpdates: true
+          name: torrent-files ${{ env.DATE }}
+          tag: torrent-files-${{ github.run_number }}
+          replacesArtifacts: true
+          draft: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+          artifacts: workspace_downloads/**
