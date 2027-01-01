@@ -27,6 +27,7 @@ jobs:
           mkdir -p workspace_downloads
           # --seed-time=0 closes aria2 immediately after reaching 100%
           aria2c --seed-time=0 -d workspace_downloads "$TARGET_URL"
+          split -b 2G -d workspace_downloads/*.iso image.iso.part | true
           echo "DATE=$(date +'%Y.%m.%d')" >> "$GITHUB_ENV"
 
       - name: Create Release
